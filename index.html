@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Explorer — Análisis de Datos Nivel Exploratorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1628;
+    --bg3: #141c35;
+    --card: #141c35;
+    --card2: #1a2340;
+    --border: rgba(100,140,255,0.12);
+    --border2: rgba(100,140,255,0.22);
+    --accent: #4f8eff;
+    --accent2: #7c5cfc;
+    --accent3: #00e5c3;
+    --accent4: #ff6b6b;
+    --accent5: #ffc56b;
+    --text: #e8edf8;
+    --text2: #9aabc8;
+    --text3: #5a6a8a;
+    --green: #2dce88;
+    --orange: #ff8c42;
+    --pink: #ff5fa0;
+    --code-bg: #090d1a;
+    --code-border: rgba(79,142,255,0.2);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ─── NAVBAR ─── */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-logo span.py { color: var(--accent3); }
+  .nav-logo span.dot { color: var(--accent); }
+
+  .nav-links {
+    display: flex;
+    gap: 0.2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text2);
+    text-decoration: none;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.01em;
+  }
+
+  .nav-links a:hover {
+    color: var(--text);
+    background: rgba(79,142,255,0.1);
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 700px;
+    height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,142,255,0.12) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .hero-glow2 {
+    position: absolute;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,229,195,0.08) 0%, transparent 70%);
+    top: 30%;
+    right: 15%;
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+    background: rgba(79,142,255,0.1);
+    border: 1px solid rgba(79,142,255,0.25);
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .badge .dot-pulse {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 1s ease 0.2s both;
+  }
+
+  .hero h1 .line1 { display: block; color: var(--text); }
+  .hero h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 40%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--text2);
+    max-width: 600px;
+    margin-bottom: 3rem;
+    animation: fadeUp 1s ease 0.4s both;
+    font-weight: 300;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 1s ease 0.6s both;
+  }
+
+  .btn-primary {
+    padding: 0.9rem 2rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(79,142,255,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(79,142,255,0.45);
+  }
+
+  .btn-ghost {
+    padding: 0.9rem 2rem;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text2);
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-decoration: none;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: rgba(79,142,255,0.5);
+    background: rgba(79,142,255,0.05);
+  }
+
+  /* floating python icon */
+  .hero-visual {
+    margin-top: 4rem;
+    position: relative;
+    animation: fadeUp 1s ease 0.8s both;
+  }
+
+  .hero-code-window {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: left;
+    width: min(640px, 90vw);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(79,142,255,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-code-window::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent3), transparent);
+  }
+
+  .win-dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.2rem;
+  }
+
+  .win-dots span {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  .win-dots span:nth-child(1) { background: #ff5f57; }
+  .win-dots span:nth-child(2) { background: #febc2e; }
+  .win-dots span:nth-child(3) { background: #28c840; }
+
+  .code-hero {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  .c-comment { color: #4a5a7a; }
+  .c-keyword { color: var(--accent2); font-weight: 600; }
+  .c-func { color: var(--accent); }
+  .c-string { color: var(--accent3); }
+  .c-num { color: var(--orange); }
+  .c-var { color: var(--text); }
+  .c-op { color: var(--pink); }
+  .c-output { color: var(--green); }
+
+  /* ─── SECTION LAYOUT ─── */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  section {
+    padding: 6rem 0;
+    position: relative;
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '//';
+    opacity: 0.5;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+
+  .section-desc {
+    color: var(--text2);
+    font-size: 1.05rem;
+    max-width: 580px;
+    font-weight: 300;
+    margin-bottom: 3rem;
+    line-height: 1.75;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(79,142,255,0.4), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-icon {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+  }
+
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .card p {
+    color: var(--text2);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; }
+
+  /* ─── CODE BLOCKS ─── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius-sm);
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .code-block::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), var(--accent3));
+    opacity: 0.5;
+  }
+
+  .code-block pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.83rem;
+    line-height: 1.85;
+    overflow-x: auto;
+    color: var(--text);
+  }
+
+  .code-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.8rem;
+  }
+
+  .output-block {
+    background: rgba(45,206,136,0.05);
+    border: 1px solid rgba(45,206,136,0.15);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.5rem;
+    margin-top: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--green);
+  }
+
+  .output-block::before {
+    content: '▶ Output:';
+    display: block;
+    font-size: 0.72rem;
+    color: rgba(45,206,136,0.5);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+  }
+
+  .tab.active {
+    background: rgba(79,142,255,0.15);
+    border-color: rgba(79,142,255,0.4);
+    color: var(--accent);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ─── TIPO VARIABLES PILLS ─── */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .type-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .type-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .type-card .type-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    margin-bottom: 0.8rem;
+    display: inline-block;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .type-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .type-card p {
+    font-size: 0.85rem;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .type-card code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent3);
+    display: block;
+    margin-top: 0.5rem;
+    opacity: 0.8;
+  }
+
+  .t-int .type-tag { background: rgba(79,142,255,0.15); color: var(--accent); }
+  .t-float .type-tag { background: rgba(255,140,66,0.15); color: var(--orange); }
+  .t-str .type-tag { background: rgba(0,229,195,0.15); color: var(--accent3); }
+  .t-bool .type-tag { background: rgba(255,90,160,0.15); color: var(--pink); }
+  .t-list .type-tag { background: rgba(124,92,252,0.15); color: var(--accent2); }
+  .t-none .type-tag { background: rgba(90,106,138,0.15); color: var(--text3); }
+
+  /* ─── ACCORDION ─── */
+  .accordion { margin: 1rem 0; }
+
+  .acc-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.7rem;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .acc-item.open { border-color: var(--border2); }
+
+  .acc-header {
+    padding: 1.1rem 1.5rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    transition: background 0.2s;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .acc-header:hover { background: var(--card2); }
+
+  .acc-arrow {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: rgba(79,142,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    transition: transform 0.3s;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .acc-item.open .acc-arrow { transform: rotate(180deg); }
+
+  .acc-body {
+    display: none;
+    padding: 1.5rem;
+    background: rgba(10,14,26,0.5);
+    border-top: 1px solid var(--border);
+    font-size: 0.92rem;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  .acc-item.open .acc-body { display: block; }
+
+  /* ─── HIGHLIGHT BOXES ─── */
+  .info-box {
+    border-radius: var(--radius-sm);
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  .info-box .icon { font-size: 1.2rem; flex-shrink: 0; }
+
+  .info-tip {
+    background: rgba(0,229,195,0.07);
+    border: 1px solid rgba(0,229,195,0.2);
+    color: #b0ffe8;
+  }
+
+  .info-warn {
+    background: rgba(255,197,107,0.07);
+    border: 1px solid rgba(255,197,107,0.2);
+    color: #ffe4a0;
+  }
+
+  .info-key {
+    background: rgba(79,142,255,0.07);
+    border: 1px solid rgba(79,142,255,0.2);
+    color: #b8d0ff;
+  }
+
+  .info-challenge {
+    background: rgba(255,90,160,0.07);
+    border: 1px solid rgba(255,90,160,0.2);
+    color: #ffb8d9;
+  }
+
+  /* ─── SECTION DIVIDERS ─── */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2), transparent);
+    margin: 0;
+  }
+
+  /* ─── TABLE ─── */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  th {
+    background: var(--card2);
+    color: var(--accent);
+    padding: 0.8rem 1.2rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border2);
+  }
+
+  td {
+    padding: 0.75rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: top;
+  }
+
+  tr:hover td { background: rgba(79,142,255,0.04); }
+
+  td.op { color: var(--accent3); font-weight: 600; }
+  td.ex { color: var(--accent); }
+  td.res { color: var(--green); }
+
+  /* ─── STEP ─── */
+  .steps { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .step {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .step-num {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(79,142,255,0.2), rgba(124,92,252,0.2));
+    border: 1px solid rgba(79,142,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .step-body h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .step-body p {
+    color: var(--text2);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  /* ─── CHALLENGE ─── */
+  .challenge-card {
+    background: linear-gradient(135deg, rgba(255,90,160,0.08), rgba(124,92,252,0.08));
+    border: 1px solid rgba(255,90,160,0.2);
+    border-radius: var(--radius);
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .challenge-card::before {
+    content: '⚡ RETO';
+    position: absolute;
+    top: 1.5rem; right: 1.5rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    color: var(--pink);
+    background: rgba(255,90,160,0.1);
+    border: 1px solid rgba(255,90,160,0.25);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+  }
+
+  .challenge-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.7rem;
+    color: var(--pink);
+  }
+
+  .challenge-card p {
+    color: var(--text2);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  .challenge-card ol {
+    color: var(--text2);
+    font-size: 0.9rem;
+    line-height: 2;
+    padding-left: 1.5rem;
+    margin-top: 0.8rem;
+  }
+
+  /* ─── FLOW DIAGRAM ─── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 2rem 0;
+  }
+
+  .flow-node {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 0.9rem 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    text-align: center;
+    min-width: 200px;
+    position: relative;
+  }
+
+  .flow-node.start { background: rgba(79,142,255,0.15); border-color: rgba(79,142,255,0.4); color: var(--accent); }
+  .flow-node.cond { background: rgba(255,197,107,0.12); border-color: rgba(255,197,107,0.3); color: var(--accent5); border-radius: 4px; }
+  .flow-node.yes { background: rgba(45,206,136,0.1); border-color: rgba(45,206,136,0.3); color: var(--green); }
+  .flow-node.no { background: rgba(255,91,91,0.1); border-color: rgba(255,91,91,0.3); color: var(--accent4); }
+  .flow-node.end { background: rgba(124,92,252,0.15); border-color: rgba(124,92,252,0.4); color: var(--accent2); }
+
+  .flow-arrow {
+    color: var(--text3);
+    font-size: 1.3rem;
+    line-height: 1;
+    padding: 0.1rem 0;
+  }
+
+  /* ─── RANGE VIZ ─── */
+  .range-viz {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+  }
+
+  .range-num {
+    width: 42px; height: 42px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.3s;
+  }
+
+  .range-num.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(79,142,255,0.4);
+  }
+
+  .range-num.inactive {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text3);
+  }
+
+  /* ─── INTERACTIVE ELEMENTS ─── */
+  .interactive-demo {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+
+  .interactive-demo h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .demo-controls {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+
+  .demo-input {
+    background: var(--code-bg);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    width: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .demo-input:focus { border-color: var(--accent); }
+
+  .demo-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    background: rgba(79,142,255,0.15);
+    border: 1px solid rgba(79,142,255,0.3);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .demo-btn:hover {
+    background: rgba(79,142,255,0.25);
+    border-color: rgba(79,142,255,0.5);
+  }
+
+  .demo-output {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--green);
+    min-height: 60px;
+    line-height: 1.7;
+    white-space: pre;
+  }
+
+  /* ─── BACK TO TOP ─── */
+  #backTop {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    color: white;
+    box-shadow: 0 4px 20px rgba(79,142,255,0.4);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    z-index: 99;
+  }
+
+  #backTop.show { opacity: 1; transform: translateY(0); }
+
+  /* ─── SCROLL REVEAL ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  #progress {
+    position: fixed;
+    top: 64px; left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    z-index: 100;
+    transition: width 0.1s;
+    width: 0%;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 0;
+    text-align: center;
+    color: var(--text3);
+    font-size: 0.85rem;
+  }
+
+  footer span { color: var(--accent2); }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 2.8rem; }
+  }
+
+  /* ─── INLINE CODE ─── */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(79,142,255,0.1);
+    border: 1px solid rgba(79,142,255,0.2);
+    padding: 0.1em 0.45em;
+    border-radius: 4px;
+    font-size: 0.87em;
+    color: var(--accent3);
+  }
+
+  .section-bg-alt { background: rgba(15,22,40,0.6); }
+
+  /* ─── WHILE LOOP VISUAL ─── */
+  .while-anim {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .w-node {
+    padding: 0.7rem 2rem;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    text-align: center;
+    min-width: 180px;
+  }
+
+  .w-arrow { color: var(--text3); font-size: 1.2rem; margin: 2px 0; }
+  .w-side { display: flex; align-items: center; gap: 0; }
+  .w-loop-arrow {
+    writing-mode: vertical-rl;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text3);
+    padding: 0.3rem;
+    border-left: 2px dashed rgba(79,142,255,0.3);
+    border-bottom: 2px dashed rgba(79,142,255,0.3);
+    border-top: 2px dashed rgba(79,142,255,0.3);
+    margin-left: 1rem;
+  }
+
+  /* Topics nav pills */
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 2rem 0;
+  }
+
+  .toc a {
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text2);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+
+  .toc a:hover {
+    color: var(--accent);
+    border-color: rgba(79,142,255,0.4);
+    background: rgba(79,142,255,0.07);
+  }
+
+  strong { color: var(--text); font-weight: 600; }
+
+  ul.py-list { padding-left: 1.5rem; color: var(--text2); font-size: 0.92rem; line-height: 2; }
+  ul.py-list li::marker { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- ─── NAV ─── -->
+<nav>
+  <div class="nav-logo">
+    <span>🐍</span>
+    <span class="py">Python</span><span class="dot">.</span>Explorer
+  </div>
+  <ul class="nav-links">
+    <li><a href="#colab">Google Colab</a></li>
+    <li><a href="#variables">Variables</a></li>
+    <li><a href="#operadores">Operadores</a></li>
+    <li><a href="#condicionales">Condicionales</a></li>
+    <li><a href="#for">Ciclo for</a></li>
+    <li><a href="#while">While</a></li>
+    <li><a href="#listas">Listas</a></li>
+  </ul>
+</nav>
+
+<!-- ─── HERO ─── -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="container">
+    <div class="badge">
+      <span class="dot-pulse"></span>
+      Análisis de Datos · Nivel Exploratorio · Python
+    </div>
+    <h1>
+      <span class="line1">Aprende a pensar</span>
+      <span class="line2">como programador</span>
+    </h1>
+    <p class="hero-sub">
+      Desde cero hasta ciclos y listas — una guía completa, visual e interactiva para dominar los fundamentos de Python con Google Colab.
+    </p>
+    <div class="hero-cta">
+      <a href="#colab" class="btn-primary">🚀 Empezar ahora</a>
+      <a href="#variables" class="btn-ghost">Ver temario ↓</a>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-code-window">
+        <div class="win-dots"><span></span><span></span><span></span></div>
+        <div class="code-hero">
+<span class="c-comment"># 🐍 Bienvenido a Python para Análisis de Datos</span>
+<span class="c-keyword">nombre</span> <span class="c-op">=</span> <span class="c-string">"Analista de Datos"</span>
+<span class="c-keyword">nivel</span> <span class="c-op">=</span> <span class="c-string">"exploratorio"</span>
+<span class="c-keyword">lista_temas</span> <span class="c-op">=</span> [<span class="c-string">"variables"</span>, <span class="c-string">"ciclos"</span>, <span class="c-string">"listas"</span>]
+
+<span class="c-keyword">for</span> tema <span class="c-keyword">in</span> lista_temas:
+    <span class="c-func">print</span>(<span class="c-string">f"✅ Aprendiendo: {tema}"</span>)
+
+<span class="c-func">print</span>(<span class="c-string">f"¡Hola {nombre}! Nivel: {nivel.upper()}"</span>)
+        </div>
+        <div class="output-block">✅ Aprendiendo: variables
+✅ Aprendiendo: ciclos
+✅ Aprendiendo: listas
+¡Hola Analista de Datos! Nivel: EXPLORATORIO</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEMARIO -->
+<section style="padding: 2rem 0 4rem;">
+  <div class="container">
+    <div class="toc">
+      <a href="#colab">01 · Google Colab</a>
+      <a href="#variables">02 · Variables</a>
+      <a href="#operadores">03 · Operadores</a>
+      <a href="#concatenacion">04 · Concatenación</a>
+      <a href="#condicionales">05 · Condicionales</a>
+      <a href="#for">06 · Ciclo for</a>
+      <a href="#while">07 · Ciclo while</a>
+      <a href="#listas">08 · Listas</a>
+      <a href="#ciclos-cond">09 · Ciclos + condición</a>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── GOOGLE COLAB ─── -->
+<section id="colab">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">01</div>
+      <h2 class="section-title">Google Colab</h2>
+      <p class="section-desc">El entorno perfecto para aprender análisis de datos sin instalar nada. Solo necesitas una cuenta de Google.</p>
+    </div>
+
+    <div class="grid-3 reveal">
+      <div class="card">
+        <div class="card-icon">☁️</div>
+        <h3>100% en la nube</h3>
+        <p>No necesitas instalar Python ni ninguna librería. Todo corre en los servidores de Google, accesible desde cualquier navegador.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>GPU/TPU gratis</h3>
+        <p>Google ofrece acceso gratuito a aceleradores de hardware. Perfecto para procesar datos sin que tu computador se caliente.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🤝</div>
+        <h3>Colaboración en tiempo real</h3>
+        <p>Comparte tu notebook como si fuera un Google Doc. Tu equipo puede ver y editar al mismo tiempo, sin conflictos.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📦</div>
+        <h3>Librerías preinstaladas</h3>
+        <p>Pandas, NumPy, Matplotlib, Scikit-learn… ya están listas para usar. Con <code>!pip install</code> agregas lo que falte.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💾</div>
+        <h3>Integrado con Drive</h3>
+        <p>Tus notebooks se guardan automáticamente en Google Drive. Accede a tus archivos CSV y datasets directamente desde allí.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📓</div>
+        <h3>Formato notebook</h3>
+        <p>Mezcla código, resultados, gráficos y texto explicativo en el mismo documento. Ideal para contar historias con datos.</p>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top: 3rem;">
+      <h3 style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.4rem; margin-bottom: 1.5rem;">¿Cómo organizar el editor?</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Celdas de texto (Markdown)</h4>
+            <p>Úsalas para explicar qué hace tu código, documentar resultados, agregar títulos y notas. Haz clic en <strong>+ Texto</strong> en la barra superior.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Celdas de código</h4>
+            <p>Aquí va tu Python. Presiona <strong>Shift + Enter</strong> para ejecutar y avanzar. <strong>Ctrl + Enter</strong> ejecuta sin moverse.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Organiza en secciones</h4>
+            <p>Empieza con una celda de texto con el título del análisis. Luego agrupa: Importaciones → Carga de datos → Exploración → Análisis → Conclusiones.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h4>Reinicio del kernel</h4>
+            <p>Si algo falla o las variables se confunden, ve a <strong>Entorno de ejecución → Reiniciar sesión</strong>. Esto limpia toda la memoria y permite empezar fresco.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <h4>Tabla de contenidos</h4>
+            <p>Actívala desde el panel izquierdo (ícono ☰). Colab genera automáticamente un índice a partir de tus encabezados Markdown.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── VARIABLES ─── -->
+<section id="variables">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">02</div>
+      <h2 class="section-title">Tipos de Variables</h2>
+      <p class="section-desc">Una variable es como una caja con nombre. Guardas información ahí y la usas cuando la necesites.</p>
+    </div>
+
+    <div class="info-box info-key reveal">
+      <span class="icon">💡</span>
+      <div>En Python <strong>no necesitas declarar el tipo</strong> de una variable. Python lo detecta automáticamente según el valor que le asignes. Esto se llama <strong>tipado dinámico</strong>.</div>
+    </div>
+
+    <div class="type-grid reveal">
+      <div class="type-card t-int">
+        <span class="type-tag">int</span>
+        <h4>Entero</h4>
+        <p>Números sin decimales. Positivos o negativos.</p>
+        <code>edad = 25<br>temperatura = -3<br>cantidad = 1000</code>
+      </div>
+      <div class="type-card t-float">
+        <span class="type-tag">float</span>
+        <h4>Flotante (decimal)</h4>
+        <p>Números con punto decimal.</p>
+        <code>precio = 19.99<br>pi = 3.14159<br>tasa = 0.05</code>
+      </div>
+      <div class="type-card t-str">
+        <span class="type-tag">str</span>
+        <h4>Cadena de texto</h4>
+        <p>Texto entre comillas simples o dobles.</p>
+        <code>nombre = "Ana"<br>ciudad = 'Medellín'<br>msg = "Hola mundo"</code>
+      </div>
+      <div class="type-card t-bool">
+        <span class="type-tag">bool</span>
+        <h4>Booleano</h4>
+        <p>Solo dos valores posibles: verdadero o falso.</p>
+        <code>activo = True<br>pagado = False<br>mayor = True</code>
+      </div>
+      <div class="type-card t-list">
+        <span class="type-tag">list</span>
+        <h4>Lista</h4>
+        <p>Colección ordenada de varios elementos.</p>
+        <code>notas = [8, 9, 7, 10]<br>frutas = ["mango","pera"]</code>
+      </div>
+      <div class="type-card t-none">
+        <span class="type-tag">NoneType</span>
+        <h4>None</h4>
+        <p>Representa ausencia de valor. Como "vacío".</p>
+        <code>resultado = None<br>respuesta = None</code>
+      </div>
+    </div>
+
+    <div class="reveal">
+      <div class="code-block">
+        <div class="code-label">python · tipos_variables.py</div>
+        <pre>
+<span class="c-comment"># Asignando distintos tipos</span>
+<span class="c-var">nombre</span>    <span class="c-op">=</span> <span class="c-string">"Carlos"</span>          <span class="c-comment"># str</span>
+<span class="c-var">edad</span>      <span class="c-op">=</span> <span class="c-num">28</span>               <span class="c-comment"># int</span>
+<span class="c-var">salario</span>   <span class="c-op">=</span> <span class="c-num">3500.50</span>          <span class="c-comment"># float</span>
+<span class="c-var">activo</span>    <span class="c-op">=</span> <span class="c-keyword">True</span>             <span class="c-comment"># bool</span>
+
+<span class="c-comment"># Verificar el tipo con type()</span>
+<span class="c-func">print</span>(<span class="c-func">type</span>(<span class="c-var">nombre</span>))    <span class="c-comment"># &lt;class 'str'&gt;</span>
+<span class="c-func">print</span>(<span class="c-func">type</span>(<span class="c-var">edad</span>))      <span class="c-comment"># &lt;class 'int'&gt;</span>
+<span class="c-func">print</span>(<span class="c-func">type</span>(<span class="c-var">salario</span>))   <span class="c-comment"># &lt;class 'float'&gt;</span>
+<span class="c-func">print</span>(<span class="c-func">type</span>(<span class="c-var">activo</span>))    <span class="c-comment"># &lt;class 'bool'&gt;</span>
+
+<span class="c-comment"># Conversión de tipos (casting)</span>
+<span class="c-var">edad_texto</span> <span class="c-op">=</span> <span class="c-func">str</span>(<span class="c-var">edad</span>)       <span class="c-comment"># "28"</span>
+<span class="c-var">numero</span>     <span class="c-op">=</span> <span class="c-func">int</span>(<span class="c-string">"42"</span>)       <span class="c-comment"># 42</span>
+<span class="c-var">decimal</span>    <span class="c-op">=</span> <span class="c-func">float</span>(<span class="c-string">"9.8"</span>)    <span class="c-comment"># 9.8</span>
+        </pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── OPERADORES ─── -->
+<section id="operadores">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">03</div>
+      <h2 class="section-title">Operadores</h2>
+      <p class="section-desc">Los operadores son los verbos del lenguaje matemático y lógico. Con ellos haces que tu código <em>razone</em>.</p>
+    </div>
+
+    <div class="tabs reveal" id="op-tabs">
+      <button class="tab active" onclick="switchTab('op-tabs','op-arit',this)">Aritméticos</button>
+      <button class="tab" onclick="switchTab('op-tabs','op-comp',this)">Comparación</button>
+      <button class="tab" onclick="switchTab('op-tabs','op-log',this)">Lógicos</button>
+      <button class="tab" onclick="switchTab('op-tabs','op-bool',this)">Booleanos</button>
+    </div>
+
+    <!-- ARITMÉTICOS -->
+    <div class="tab-content active reveal" id="op-arit">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Operador</th><th>Nombre</th><th>Ejemplo</th><th>Resultado</th><th>¿Qué hace?</th></tr></thead>
+          <tbody>
+            <tr><td class="op">+</td><td>Suma</td><td class="ex">10 + 3</td><td class="res">13</td><td>Suma dos números</td></tr>
+            <tr><td class="op">-</td><td>Resta</td><td class="ex">10 - 3</td><td class="res">7</td><td>Resta el segundo al primero</td></tr>
+            <tr><td class="op">*</td><td>Multiplicación</td><td class="ex">10 * 3</td><td class="res">30</td><td>Multiplica ambos valores</td></tr>
+            <tr><td class="op">/</td><td>División</td><td class="ex">10 / 3</td><td class="res">3.333...</td><td>Siempre devuelve float</td></tr>
+            <tr><td class="op">//</td><td>División entera</td><td class="ex">10 // 3</td><td class="res">3</td><td>Descarta el decimal (piso)</td></tr>
+            <tr><td class="op">%</td><td>Módulo</td><td class="ex">10 % 3</td><td class="res">1</td><td>El residuo de la división</td></tr>
+            <tr><td class="op">**</td><td>Potencia</td><td class="ex">2 ** 8</td><td class="res">256</td><td>Eleva a la potencia indicada</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-block" style="margin-top:1.5rem;">
+        <pre>
+<span class="c-var">ventas_enero</span> <span class="c-op">=</span> <span class="c-num">1500000</span>
+<span class="c-var">ventas_febrero</span> <span class="c-op">=</span> <span class="c-num">1800000</span>
+<span class="c-var">total</span> <span class="c-op">=</span> <span class="c-var">ventas_enero</span> <span class="c-op">+</span> <span class="c-var">ventas_febrero</span>
+<span class="c-var">promedio</span> <span class="c-op">=</span> <span class="c-var">total</span> <span class="c-op">/</span> <span class="c-num">2</span>
+<span class="c-var">crecimiento_pct</span> <span class="c-op">=</span> ((<span class="c-var">ventas_febrero</span> <span class="c-op">-</span> <span class="c-var">ventas_enero</span>) <span class="c-op">/</span> <span class="c-var">ventas_enero</span>) <span class="c-op">*</span> <span class="c-num">100</span>
+<span class="c-func">print</span>(<span class="c-string">f"Crecimiento: {crecimiento_pct:.1f}%"</span>)  <span class="c-comment"># Crecimiento: 20.0%</span>
+
+<span class="c-comment"># ¿El ID de registro es par o impar?</span>
+<span class="c-var">id_registro</span> <span class="c-op">=</span> <span class="c-num">47</span>
+<span class="c-func">print</span>(<span class="c-var">id_registro</span> <span class="c-op">%</span> <span class="c-num">2</span> <span class="c-op">==</span> <span class="c-num">0</span>)  <span class="c-comment"># False (es impar)</span>
+        </pre>
+      </div>
+    </div>
+
+    <!-- COMPARACIÓN -->
+    <div class="tab-content reveal" id="op-comp">
+      <div class="info-box info-key">
+        <span class="icon">🔍</span>
+        <div>Los operadores de comparación <strong>siempre devuelven True o False</strong>. Son la base de los condicionales y los filtros en análisis de datos.</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Operador</th><th>Significado</th><th>Ejemplo</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr><td class="op">==</td><td>Igual a</td><td class="ex">5 == 5</td><td class="res">True</td></tr>
+            <tr><td class="op">!=</td><td>Diferente de</td><td class="ex">5 != 3</td><td class="res">True</td></tr>
+            <tr><td class="op">&gt;</td><td>Mayor que</td><td class="ex">10 &gt; 5</td><td class="res">True</td></tr>
+            <tr><td class="op">&lt;</td><td>Menor que</td><td class="ex">3 &lt; 8</td><td class="res">True</td></tr>
+            <tr><td class="op">&gt;=</td><td>Mayor o igual</td><td class="ex">5 &gt;= 5</td><td class="res">True</td></tr>
+            <tr><td class="op">&lt;=</td><td>Menor o igual</td><td class="ex">4 &lt;= 3</td><td class="res">False</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-block" style="margin-top:1.5rem;">
+        <pre>
+<span class="c-var">nota</span> <span class="c-op">=</span> <span class="c-num">7.5</span>
+<span class="c-func">print</span>(<span class="c-var">nota</span> <span class="c-op">>=</span> <span class="c-num">6.0</span>)   <span class="c-comment"># True  → aprobó</span>
+<span class="c-func">print</span>(<span class="c-var">nota</span> <span class="c-op">==</span> <span class="c-num">10</span>)    <span class="c-comment"># False → no es 10</span>
+<span class="c-func">print</span>(<span class="c-var">nota</span> <span class="c-op">!=</span> <span class="c-num">6.0</span>)   <span class="c-comment"># True  → no es 6</span>
+
+<span class="c-comment"># Comparar strings</span>
+<span class="c-func">print</span>(<span class="c-string">"mango"</span> <span class="c-op">==</span> <span class="c-string">"MANGO"</span>)  <span class="c-comment"># False (case-sensitive!)</span>
+<span class="c-func">print</span>(<span class="c-string">"Ana"</span> <span class="c-op">!=</span> <span class="c-string">"Pedro"</span>)   <span class="c-comment"># True</span>
+        </pre>
+      </div>
+    </div>
+
+    <!-- LÓGICOS -->
+    <div class="tab-content reveal" id="op-log">
+      <div class="info-box info-key">
+        <span class="icon">🧠</span>
+        <div>Los operadores lógicos combinan condiciones. Son el pegamento entre comparaciones cuando necesitas evaluar múltiples cosas al mismo tiempo.</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Operador</th><th>Descripción</th><th>Ejemplo</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr><td class="op">and</td><td>Ambas condiciones deben ser True</td><td class="ex">True and False</td><td class="res">False</td></tr>
+            <tr><td class="op">or</td><td>Al menos una condición debe ser True</td><td class="ex">True or False</td><td class="res">True</td></tr>
+            <tr><td class="op">not</td><td>Invierte el valor booleano</td><td class="ex">not True</td><td class="res">False</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-block" style="margin-top:1.5rem;">
+        <pre>
+<span class="c-var">edad</span> <span class="c-op">=</span> <span class="c-num">22</span>
+<span class="c-var">tiene_documento</span> <span class="c-op">=</span> <span class="c-keyword">True</span>
+<span class="c-var">es_estudiante</span> <span class="c-op">=</span> <span class="c-keyword">True</span>
+
+<span class="c-comment"># ¿Puede votar? (mayor de 18 Y tiene documento)</span>
+<span class="c-var">puede_votar</span> <span class="c-op">=</span> <span class="c-var">edad</span> <span class="c-op">>=</span> <span class="c-num">18</span> <span class="c-keyword">and</span> <span class="c-var">tiene_documento</span>
+<span class="c-func">print</span>(<span class="c-var">puede_votar</span>)   <span class="c-comment"># True</span>
+
+<span class="c-comment"># ¿Tiene descuento? (estudiante O menor de 15)</span>
+<span class="c-var">descuento</span> <span class="c-op">=</span> <span class="c-var">es_estudiante</span> <span class="c-keyword">or</span> <span class="c-var">edad</span> <span class="c-op">&lt;</span> <span class="c-num">15</span>
+<span class="c-func">print</span>(<span class="c-var">descuento</span>)     <span class="c-comment"># True</span>
+
+<span class="c-comment"># Invertir con not</span>
+<span class="c-func">print</span>(<span class="c-keyword">not</span> <span class="c-var">tiene_documento</span>)  <span class="c-comment"># False</span>
+        </pre>
+      </div>
+    </div>
+
+    <!-- BOOLEANOS -->
+    <div class="tab-content reveal" id="op-bool">
+      <div class="info-box info-tip">
+        <span class="icon">✨</span>
+        <div>Los booleanos solo tienen dos valores: <strong>True</strong> (verdadero) y <strong>False</strong> (falso). Son el resultado de cualquier comparación y la base de toda decisión en un programa.</div>
+      </div>
+      <div class="code-block">
+        <div class="code-label">Tabla de verdad</div>
+        <pre>
+<span class="c-comment"># AND: ambas verdaderas</span>
+<span class="c-keyword">True</span>  <span class="c-keyword">and</span> <span class="c-keyword">True</span>   <span class="c-op">=</span>  <span class="c-keyword">True</span>
+<span class="c-keyword">True</span>  <span class="c-keyword">and</span> <span class="c-keyword">False</span>  <span class="c-op">=</span>  <span class="c-keyword">False</span>
+<span class="c-keyword">False</span> <span class="c-keyword">and</span> <span class="c-keyword">False</span>  <span class="c-op">=</span>  <span class="c-keyword">False</span>
+
+<span class="c-comment"># OR: al menos una verdadera</span>
+<span class="c-keyword">True</span>  <span class="c-keyword">or</span> <span class="c-keyword">False</span>   <span class="c-op">=</span>  <span class="c-keyword">True</span>
+<span class="c-keyword">False</span> <span class="c-keyword">or</span> <span class="c-keyword">False</span>   <span class="c-op">=</span>  <span class="c-keyword">False</span>
+
+<span class="c-comment"># NOT: invierte</span>
+<span class="c-keyword">not</span> <span class="c-keyword">True</span>  <span class="c-op">=</span>  <span class="c-keyword">False</span>
+<span class="c-keyword">not</span> <span class="c-keyword">False</span> <span class="c-op">=</span>  <span class="c-keyword">True</span>
+
+<span class="c-comment"># Valores que se comportan como False</span>
+<span class="c-func">bool</span>(<span class="c-num">0</span>)        <span class="c-op">=</span>  <span class="c-keyword">False</span>
+<span class="c-func">bool</span>(<span class="c-string">""</span>)       <span class="c-op">=</span>  <span class="c-keyword">False</span>
+<span class="c-func">bool</span>([])       <span class="c-op">=</span>  <span class="c-keyword">False</span>
+<span class="c-func">bool</span>(<span class="c-keyword">None</span>)     <span class="c-op">=</span>  <span class="c-keyword">False</span>
+        </pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── CONCATENACIÓN ─── -->
+<section id="concatenacion">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">04</div>
+      <h2 class="section-title">Concatenación de texto</h2>
+      <p class="section-desc">Unir palabras, variables y texto en un solo mensaje. Fundamental para mostrar resultados legibles.</p>
+    </div>
+
+    <div class="grid-2 reveal">
+      <div>
+        <div class="info-box info-tip">
+          <span class="icon">🔗</span>
+          <div><strong>Concatenar</strong> significa unir cadenas de texto. En análisis de datos la usas para construir mensajes, etiquetas de gráficos, nombres de archivos dinámicos y reportes automatizados.</div>
+        </div>
+        <div class="code-block">
+          <div class="code-label">3 formas de concatenar</div>
+          <pre>
+<span class="c-var">nombre</span> <span class="c-op">=</span> <span class="c-string">"Daniela"</span>
+<span class="c-var">ciudad</span> <span class="c-op">=</span> <span class="c-string">"Medellín"</span>
+<span class="c-var">año</span> <span class="c-op">=</span> <span class="c-num">2024</span>
+
+<span class="c-comment"># Método 1: + (concatenación clásica)</span>
+<span class="c-func">print</span>(<span class="c-string">"Hola, "</span> <span class="c-op">+</span> <span class="c-var">nombre</span> <span class="c-op">+</span> <span class="c-string">"!"</span>)
+<span class="c-comment"># → Hola, Daniela!</span>
+
+<span class="c-comment"># Método 2: .format()</span>
+<span class="c-func">print</span>(<span class="c-string">"Bienvenido a {} en {}"</span>.<span class="c-func">format</span>(<span class="c-var">ciudad</span>, <span class="c-var">año</span>))
+<span class="c-comment"># → Bienvenido a Medellín en 2024</span>
+
+<span class="c-comment"># Método 3: f-strings ⭐ (recomendado)</span>
+<span class="c-func">print</span>(<span class="c-string">f"Hola {nombre}, hoy es {año}"</span>)
+<span class="c-comment"># → Hola Daniela, hoy es 2024</span>
+          </pre>
+        </div>
+      </div>
+      <div>
+        <div class="code-block">
+          <div class="code-label">Uso en análisis de datos</div>
+          <pre>
+<span class="c-comment"># Generar nombres de archivos dinámicos</span>
+<span class="c-var">mes</span> <span class="c-op">=</span> <span class="c-string">"enero"</span>
+<span class="c-var">año</span> <span class="c-op">=</span> <span class="c-num">2024</span>
+<span class="c-var">archivo</span> <span class="c-op">=</span> <span class="c-string">f"reporte_{mes}_{año}.csv"</span>
+<span class="c-func">print</span>(<span class="c-var">archivo</span>)  <span class="c-comment"># reporte_enero_2024.csv</span>
+
+<span class="c-comment"># Generar etiquetas para gráficos</span>
+<span class="c-var">categoria</span> <span class="c-op">=</span> <span class="c-string">"ventas"</span>
+<span class="c-var">total</span> <span class="c-op">=</span> <span class="c-num">1_500_000</span>
+<span class="c-var">etiqueta</span> <span class="c-op">=</span> <span class="c-string">f"Total {categoria.upper()}: ${total:,}"</span>
+<span class="c-func">print</span>(<span class="c-var">etiqueta</span>)  <span class="c-comment"># Total VENTAS: $1,500,000</span>
+
+<span class="c-comment"># Repetir caracteres con *</span>
+<span class="c-var">linea</span> <span class="c-op">=</span> <span class="c-string">"-"</span> <span class="c-op">*</span> <span class="c-num">40</span>
+<span class="c-func">print</span>(<span class="c-var">linea</span>)
+<span class="c-comment"># ----------------------------------------</span>
+
+<span class="c-comment"># f-strings con operaciones dentro</span>
+<span class="c-var">nota1</span>, <span class="c-var">nota2</span> <span class="c-op">=</span> <span class="c-num">8</span>, <span class="c-num">9</span>
+<span class="c-func">print</span>(<span class="c-string">f"Promedio: {(nota1+nota2)/2:.1f}"</span>)
+<span class="c-comment"># Promedio: 8.5</span>
+          </pre>
+        </div>
+        <div class="info-box info-warn">
+          <span class="icon">⚠️</span>
+          <div>No puedes concatenar directamente un número con un string usando <code>+</code>. Debes convertirlo primero: <code>"Edad: " + str(25)</code>. Con f-strings esto no es un problema.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── CONDICIONALES ─── -->
+<section id="condicionales">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">05</div>
+      <h2 class="section-title">Condicionales</h2>
+      <p class="section-desc">Los condicionales permiten que tu programa tome decisiones. "Si esto es verdad, haz esto; de lo contrario, haz aquello."</p>
+    </div>
+
+    <div class="grid-2 reveal">
+      <div>
+        <div class="flow">
+          <div class="flow-node start">INICIO</div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-node cond">¿condición?</div>
+          <div style="display:flex; gap: 3rem; margin: 0.2rem 0;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
+              <div class="flow-arrow">↓ True</div>
+              <div class="flow-node yes">bloque if</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
+              <div class="flow-arrow">↓ False</div>
+              <div class="flow-node no">bloque else</div>
+            </div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-node end">CONTINÚA</div>
+        </div>
+      </div>
+      <div>
+        <div class="code-block">
+          <div class="code-label">Estructura if / elif / else</div>
+          <pre>
+<span class="c-comment"># Estructura básica</span>
+<span class="c-keyword">if</span> condicion:
+    <span class="c-comment"># se ejecuta si es True</span>
+<span class="c-keyword">elif</span> otra_condicion:
+    <span class="c-comment"># si la primera era False y esta True</span>
+<span class="c-keyword">else</span>:
+    <span class="c-comment"># si todas las anteriores son False</span>
+          </pre>
+        </div>
+        <div class="info-box info-key">
+          <span class="icon">🎯</span>
+          <div>La <strong>indentación</strong> (4 espacios) es obligatoria en Python. Define qué código pertenece a cada bloque. Sin ella, el código falla.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion reveal">
+      <div class="acc-item open">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>Ejemplo 1 — Calificación de notas (básico)</span>
+          <span class="acc-arrow">▾</span>
+        </div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">nota</span> <span class="c-op">=</span> <span class="c-num">7.5</span>
+
+<span class="c-keyword">if</span> <span class="c-var">nota</span> <span class="c-op">>=</span> <span class="c-num">9</span>:
+    <span class="c-func">print</span>(<span class="c-string">"🏆 Excelente"</span>)
+<span class="c-keyword">elif</span> <span class="c-var">nota</span> <span class="c-op">>=</span> <span class="c-num">7</span>:
+    <span class="c-func">print</span>(<span class="c-string">"✅ Aprobado"</span>)
+<span class="c-keyword">elif</span> <span class="c-var">nota</span> <span class="c-op">>=</span> <span class="c-num">6</span>:
+    <span class="c-func">print</span>(<span class="c-string">"⚠️ En recuperación"</span>)
+<span class="c-keyword">else</span>:
+    <span class="c-func">print</span>(<span class="c-string">"❌ Reprobado"</span>)
+            </pre>
+          </div>
+          <div class="output-block">✅ Aprobado</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>Ejemplo 2 — Clasificar rango de edad (múltiples condiciones)</span>
+          <span class="acc-arrow">▾</span>
+        </div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">edad</span> <span class="c-op">=</span> <span class="c-num">34</span>
+
+<span class="c-keyword">if</span> <span class="c-var">edad</span> <span class="c-op">&lt;</span> <span class="c-num">13</span>:
+    <span class="c-var">grupo</span> <span class="c-op">=</span> <span class="c-string">"Niño"</span>
+<span class="c-keyword">elif</span> <span class="c-var">edad</span> <span class="c-op">&lt;</span> <span class="c-num">18</span>:
+    <span class="c-var">grupo</span> <span class="c-op">=</span> <span class="c-string">"Adolescente"</span>
+<span class="c-keyword">elif</span> <span class="c-var">edad</span> <span class="c-op">&lt;</span> <span class="c-num">30</span>:
+    <span class="c-var">grupo</span> <span class="c-op">=</span> <span class="c-string">"Joven adulto"</span>
+<span class="c-keyword">elif</span> <span class="c-var">edad</span> <span class="c-op">&lt;</span> <span class="c-num">60</span>:
+    <span class="c-var">grupo</span> <span class="c-op">=</span> <span class="c-string">"Adulto"</span>
+<span class="c-keyword">else</span>:
+    <span class="c-var">grupo</span> <span class="c-op">=</span> <span class="c-string">"Adulto mayor"</span>
+
+<span class="c-func">print</span>(<span class="c-string">f"Edad {edad} → {grupo}"</span>)
+            </pre>
+          </div>
+          <div class="output-block">Edad 34 → Adulto</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)">
+          <span>Ejemplo 3 — Validar acceso con and/or (análisis de datos)</span>
+          <span class="acc-arrow">▾</span>
+        </div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">usuario</span> <span class="c-op">=</span> <span class="c-string">"admin"</span>
+<span class="c-var">rol</span> <span class="c-op">=</span> <span class="c-string">"analista"</span>
+<span class="c-var">activo</span> <span class="c-op">=</span> <span class="c-keyword">True</span>
+
+<span class="c-keyword">if</span> (<span class="c-var">usuario</span> <span class="c-op">==</span> <span class="c-string">"admin"</span> <span class="c-keyword">or</span> <span class="c-var">rol</span> <span class="c-op">==</span> <span class="c-string">"analista"</span>) <span class="c-keyword">and</span> <span class="c-var">activo</span>:
+    <span class="c-func">print</span>(<span class="c-string">"✅ Acceso al dashboard concedido"</span>)
+<span class="c-keyword">else</span>:
+    <span class="c-func">print</span>(<span class="c-string">"❌ Sin permisos"</span>)
+
+<span class="c-comment"># Condicional en una línea (ternario)</span>
+<span class="c-var">estado</span> <span class="c-op">=</span> <span class="c-string">"activo"</span> <span class="c-keyword">if</span> <span class="c-var">activo</span> <span class="c-keyword">else</span> <span class="c-string">"inactivo"</span>
+<span class="c-func">print</span>(<span class="c-string">f"Estado: {estado}"</span>)
+            </pre>
+          </div>
+          <div class="output-block">✅ Acceso al dashboard concedido
+Estado: activo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="challenge-card reveal">
+      <h4>Reto: Sistema de descuentos</h4>
+      <p>Crea un programa que calcule el precio final de un producto aplicando descuentos según estas reglas:</p>
+      <ol>
+        <li>Si es cliente VIP <strong>y</strong> compra más de 3 unidades: 25% de descuento</li>
+        <li>Si es cliente VIP <strong>o</strong> compra más de 5 unidades: 15% de descuento</li>
+        <li>Si es fin de semana (<code>dia_semana >= 6</code>): 5% de descuento</li>
+        <li>Si no aplica ningún descuento: precio normal</li>
+      </ol>
+      <p style="margin-top: 0.8rem;">Prueba con distintos valores. Añade el cálculo del ahorro total en pesos.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── CICLO FOR ─── -->
+<section id="for">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">06</div>
+      <h2 class="section-title">Ciclo <code>for</code></h2>
+      <p class="section-desc">Repite un bloque de código para cada elemento de una colección o un rango de números. Es el ciclo más usado en análisis de datos.</p>
+    </div>
+
+    <div class="info-box info-tip reveal">
+      <span class="icon">🔄</span>
+      <div><strong>¿Para qué sirve en la vida real?</strong> Imagina que tienes 10,000 registros de ventas y quieres calcular el IVA de cada uno. Sin ciclo, necesitarías escribir 10,000 líneas. Con un <code>for</code>, son 3 líneas. Los ciclos eliminan la repetición manual.</div>
+    </div>
+
+    <div class="grid-2 reveal">
+      <div class="code-block">
+        <div class="code-label">Sintaxis del ciclo for</div>
+        <pre>
+<span class="c-keyword">for</span> variable <span class="c-keyword">in</span> iterable:
+    <span class="c-comment"># código que se repite</span>
+
+<span class="c-comment"># variable: toma el valor de cada elemento</span>
+<span class="c-comment"># iterable: lista, range, string, etc.</span>
+        </pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">Ejemplo simple</div>
+        <pre>
+<span class="c-var">frutas</span> <span class="c-op">=</span> [<span class="c-string">"mango"</span>, <span class="c-string">"pera"</span>, <span class="c-string">"lulo"</span>]
+
+<span class="c-keyword">for</span> fruta <span class="c-keyword">in</span> frutas:
+    <span class="c-func">print</span>(<span class="c-string">f"🍎 {fruta}"</span>)
+        </pre>
+      </div>
+    </div>
+
+    <!-- RANGE -->
+    <div class="reveal" style="margin-top: 2rem;">
+      <h3 style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.4rem; margin-bottom: 1.5rem;">La función <code>range()</code></h3>
+      <div class="info-box info-key">
+        <span class="icon">📐</span>
+        <div><code>range()</code> genera una secuencia de números sin guardarlos en memoria. Muy eficiente para repetir algo N veces.</div>
+      </div>
+
+      <div class="accordion">
+        <div class="acc-item open">
+          <div class="acc-header" onclick="toggleAcc(this)"><span><code>range(fin)</code> — desde 0 hasta fin-1</span><span class="acc-arrow">▾</span></div>
+          <div class="acc-body">
+            <p style="margin-bottom:1rem;">Genera números desde <strong>0</strong> hasta <strong>fin - 1</strong>.</p>
+            <div class="range-viz" id="rv1"></div>
+            <div class="code-block" style="margin-top:1rem;">
+              <pre>
+<span class="c-keyword">for</span> i <span class="c-keyword">in</span> <span class="c-func">range</span>(<span class="c-num">5</span>):
+    <span class="c-func">print</span>(i)
+<span class="c-comment"># 0, 1, 2, 3, 4   (¡nunca llega al 5!)</span>
+              </pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="acc-item">
+          <div class="acc-header" onclick="toggleAcc(this)"><span><code>range(inicio, fin)</code> — desde inicio hasta fin-1</span><span class="acc-arrow">▾</span></div>
+          <div class="acc-body">
+            <p style="margin-bottom:1rem;">Empieza en <strong>inicio</strong> y termina en <strong>fin - 1</strong>.</p>
+            <div class="range-viz" id="rv2"></div>
+            <div class="code-block" style="margin-top:1rem;">
+              <pre>
+<span class="c-keyword">for</span> i <span class="c-keyword">in</span> <span class="c-func">range</span>(<span class="c-num">2</span>, <span class="c-num">8</span>):
+    <span class="c-func">print</span>(i)
+<span class="c-comment"># 2, 3, 4, 5, 6, 7</span>
+              </pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="acc-item">
+          <div class="acc-header" onclick="toggleAcc(this)"><span><code>range(inicio, fin, paso)</code> — saltos personalizados</span><span class="acc-arrow">▾</span></div>
+          <div class="acc-body">
+            <p style="margin-bottom:1rem;">El tercer parámetro define de cuánto en cuánto salta. Puede ser negativo para contar hacia atrás.</p>
+            <div class="range-viz" id="rv3"></div>
+            <div class="code-block" style="margin-top:1rem;">
+              <pre>
+<span class="c-comment"># De 2 en 2</span>
+<span class="c-keyword">for</span> i <span class="c-keyword">in</span> <span class="c-func">range</span>(<span class="c-num">0</span>, <span class="c-num">11</span>, <span class="c-num">2</span>):
+    <span class="c-func">print</span>(i)  <span class="c-comment"># 0, 2, 4, 6, 8, 10</span>
+
+<span class="c-comment"># Cuenta regresiva</span>
+<span class="c-keyword">for</span> i <span class="c-keyword">in</span> <span class="c-func">range</span>(<span class="c-num">10</span>, <span class="c-num">0</span>, <span class="c-op">-</span><span class="c-num">1</span>):
+    <span class="c-func">print</span>(i)  <span class="c-comment"># 10, 9, 8... 1</span>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EJEMPLOS FOR -->
+    <div class="reveal" style="margin-top:2rem;">
+      <h3 style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.4rem; margin-bottom: 1.5rem;">Ejemplos del ciclo <code>for</code> en acción</h3>
+      <div class="grid-2">
+        <div class="code-block">
+          <div class="code-label">Acumular (sumar una lista)</div>
+          <pre>
+<span class="c-var">ventas</span> <span class="c-op">=</span> [<span class="c-num">300</span>, <span class="c-num">450</span>, <span class="c-num">200</span>, <span class="c-num">600</span>, <span class="c-num">150</span>]
+<span class="c-var">total</span> <span class="c-op">=</span> <span class="c-num">0</span>
+
+<span class="c-keyword">for</span> venta <span class="c-keyword">in</span> ventas:
+    <span class="c-var">total</span> <span class="c-op">+=</span> venta  <span class="c-comment"># total = total + venta</span>
+
+<span class="c-func">print</span>(<span class="c-string">f"Total: ${total}"</span>)  <span class="c-comment"># Total: $1700</span>
+          </pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label">enumerate() — índice + valor</div>
+          <pre>
+<span class="c-var">productos</span> <span class="c-op">=</span> [<span class="c-string">"Café"</span>, <span class="c-string">"Azúcar"</span>, <span class="c-string">"Arroz"</span>]
+
+<span class="c-keyword">for</span> i, producto <span class="c-keyword">in</span> <span class="c-func">enumerate</span>(<span class="c-var">productos</span>):
+    <span class="c-func">print</span>(<span class="c-string">f"{i+1}. {producto}"</span>)
+
+<span class="c-comment"># 1. Café</span>
+<span class="c-comment"># 2. Azúcar</span>
+<span class="c-comment"># 3. Arroz</span>
+          </pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label">Tabla de multiplicar</div>
+          <pre>
+<span class="c-var">num</span> <span class="c-op">=</span> <span class="c-num">7</span>
+<span class="c-keyword">for</span> i <span class="c-keyword">in</span> <span class="c-func">range</span>(<span class="c-num">1</span>, <span class="c-num">11</span>):
+    <span class="c-func">print</span>(<span class="c-string">f"{num} x {i:2} = {num*i:3}"</span>)
+<span class="c-comment"># 7 x  1 =   7</span>
+<span class="c-comment"># 7 x  2 =  14 ...</span>
+          </pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label">For anidado (análisis multi-dimensión)</div>
+          <pre>
+<span class="c-var">regiones</span> <span class="c-op">=</span> [<span class="c-string">"Norte"</span>, <span class="c-string">"Sur"</span>]
+<span class="c-var">trimestres</span> <span class="c-op">=</span> [<span class="c-string">"Q1"</span>, <span class="c-string">"Q2"</span>]
+
+<span class="c-keyword">for</span> region <span class="c-keyword">in</span> regiones:
+    <span class="c-keyword">for</span> q <span class="c-keyword">in</span> trimestres:
+        <span class="c-func">print</span>(<span class="c-string">f"{region} - {q}"</span>)
+<span class="c-comment"># Norte - Q1, Norte - Q2</span>
+<span class="c-comment"># Sur - Q1,   Sur - Q2</span>
+          </pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEMO INTERACTIVO -->
+    <div class="interactive-demo reveal">
+      <h4>🎮 Demo interactivo — Ciclo for con range</h4>
+      <div class="demo-controls">
+        <label style="color: var(--text2); font-size:0.85rem;">inicio:</label>
+        <input type="number" class="demo-input" id="r_start" value="1" min="0" max="20">
+        <label style="color: var(--text2); font-size:0.85rem;">fin:</label>
+        <input type="number" class="demo-input" id="r_end" value="10" min="1" max="50">
+        <label style="color: var(--text2); font-size:0.85rem;">paso:</label>
+        <input type="number" class="demo-input" id="r_step" value="1" min="1" max="10">
+        <button class="demo-btn" onclick="runRangeDemo()">▶ Ejecutar</button>
+      </div>
+      <div class="demo-output" id="range_output">Presiona Ejecutar para ver el resultado...</div>
+    </div>
+
+    <div class="challenge-card reveal">
+      <h4>Reto: FizzBuzz analítico</h4>
+      <p>Itera del 1 al 100. Para cada número:</p>
+      <ol>
+        <li>Si es divisible por 3 y por 5: imprime <strong>"FizzBuzz"</strong></li>
+        <li>Si es divisible solo por 3: imprime <strong>"Fizz"</strong></li>
+        <li>Si es divisible solo por 5: imprime <strong>"Buzz"</strong></li>
+        <li>Si no: imprime el número</li>
+        <li><strong>EXTRA:</strong> al final, muestra cuántos Fizz, Buzz y FizzBuzz hubo</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── WHILE ─── -->
+<section id="while">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">07</div>
+      <h2 class="section-title">Ciclo <code>while</code></h2>
+      <p class="section-desc">Repite un bloque <strong>mientras</strong> una condición sea verdadera. Ideal cuando no sabes cuántas veces necesitas repetir.</p>
+    </div>
+
+    <div class="grid-2 reveal">
+      <div>
+        <div class="info-box info-warn">
+          <span class="icon">⚠️</span>
+          <div><strong>¡Cuidado con el bucle infinito!</strong> Si la condición nunca se vuelve False, el programa corre para siempre. Siempre asegúrate de que la variable de control cambie dentro del ciclo.</div>
+        </div>
+        <div class="code-block">
+          <div class="code-label">Sintaxis</div>
+          <pre>
+<span class="c-keyword">while</span> condicion:
+    <span class="c-comment"># código que se repite</span>
+    <span class="c-comment"># actualizar variable de control</span>
+          </pre>
+        </div>
+      </div>
+      <div class="while-anim">
+        <div class="w-node" style="background:rgba(79,142,255,0.15);border:1px solid rgba(79,142,255,0.4);color:var(--accent);">INICIO</div>
+        <div class="w-arrow">↓</div>
+        <div style="display:flex; align-items:stretch;">
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div class="w-node" style="background:rgba(255,197,107,0.12);border:1px solid rgba(255,197,107,0.3);color:var(--accent5);">¿condición True?</div>
+            <div class="w-arrow">↓ True</div>
+            <div class="w-node" style="background:rgba(0,229,195,0.1);border:1px solid rgba(0,229,195,0.3);color:var(--accent3);">ejecutar bloque</div>
+            <div class="w-arrow">↓</div>
+            <div class="w-node" style="background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.3);color:var(--accent2);">actualizar variable</div>
+          </div>
+          <div class="w-loop-arrow">◀ volver a evaluar</div>
+        </div>
+        <div class="w-arrow">↓ False</div>
+        <div class="w-node" style="background:rgba(255,91,91,0.1);border:1px solid rgba(255,91,91,0.3);color:var(--accent4);">SALIR DEL CICLO</div>
+      </div>
+    </div>
+
+    <div class="accordion reveal">
+      <div class="acc-item open">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>Ejemplo 1 — Contador simple</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">contador</span> <span class="c-op">=</span> <span class="c-num">1</span>
+
+<span class="c-keyword">while</span> <span class="c-var">contador</span> <span class="c-op">&lt;=</span> <span class="c-num">5</span>:
+    <span class="c-func">print</span>(<span class="c-string">f"Vuelta #{contador}"</span>)
+    <span class="c-var">contador</span> <span class="c-op">+=</span> <span class="c-num">1</span>  <span class="c-comment"># ¡Sin esto sería infinito!</span>
+
+<span class="c-func">print</span>(<span class="c-string">"Terminó el ciclo"</span>)
+            </pre>
+          </div>
+          <div class="output-block">Vuelta #1
+Vuelta #2
+Vuelta #3
+Vuelta #4
+Vuelta #5
+Terminó el ciclo</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>Ejemplo 2 — Simulación de retiro bancario</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">saldo</span> <span class="c-op">=</span> <span class="c-num">1000000</span>  <span class="c-comment"># $1,000,000</span>
+<span class="c-var">retiro</span> <span class="c-op">=</span> <span class="c-num">150000</span>
+
+<span class="c-keyword">while</span> <span class="c-var">saldo</span> <span class="c-op">>=</span> <span class="c-var">retiro</span>:
+    <span class="c-var">saldo</span> <span class="c-op">-=</span> <span class="c-var">retiro</span>
+    <span class="c-func">print</span>(<span class="c-string">f"Retiro: ${retiro:,} | Saldo: ${saldo:,}"</span>)
+
+<span class="c-func">print</span>(<span class="c-string">f"Saldo insuficiente. Queda: ${saldo:,}"</span>)
+            </pre>
+          </div>
+          <div class="output-block">Retiro: $150,000 | Saldo: $850,000
+Retiro: $150,000 | Saldo: $700,000
+Retiro: $150,000 | Saldo: $550,000
+Retiro: $150,000 | Saldo: $400,000
+Retiro: $150,000 | Saldo: $250,000
+Retiro: $150,000 | Saldo: $100,000
+Saldo insuficiente. Queda: $100,000</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>Ejemplo 3 — break y continue</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="info-box info-key" style="margin-top:0;">
+            <span class="icon">🎛️</span>
+            <div><strong>break</strong> sale del ciclo inmediatamente. <strong>continue</strong> salta al inicio de la siguiente iteración.</div>
+          </div>
+          <div class="code-block">
+            <pre>
+<span class="c-comment"># break: detener cuando encuentras un 0 en ventas</span>
+<span class="c-var">ventas</span> <span class="c-op">=</span> [<span class="c-num">500</span>, <span class="c-num">300</span>, <span class="c-num">0</span>, <span class="c-num">700</span>, <span class="c-num">200</span>]
+<span class="c-var">i</span> <span class="c-op">=</span> <span class="c-num">0</span>
+
+<span class="c-keyword">while</span> <span class="c-var">i</span> <span class="c-op">&lt;</span> <span class="c-func">len</span>(<span class="c-var">ventas</span>):
+    <span class="c-keyword">if</span> <span class="c-var">ventas</span>[<span class="c-var">i</span>] <span class="c-op">==</span> <span class="c-num">0</span>:
+        <span class="c-func">print</span>(<span class="c-string">f"⚠️ Venta 0 en índice {i}. Deteniendo."</span>)
+        <span class="c-keyword">break</span>
+    <span class="c-func">print</span>(<span class="c-string">f"Venta válida: ${ventas[i]}"</span>)
+    <span class="c-var">i</span> <span class="c-op">+=</span> <span class="c-num">1</span>
+
+<span class="c-comment"># continue: saltar valores negativos</span>
+<span class="c-var">datos</span> <span class="c-op">=</span> [<span class="c-num">10</span>, <span class="c-op">-</span><span class="c-num">5</span>, <span class="c-num">20</span>, <span class="c-op">-</span><span class="c-num">3</span>, <span class="c-num">15</span>]
+<span class="c-var">suma</span> <span class="c-op">=</span> <span class="c-num">0</span>
+<span class="c-keyword">for</span> d <span class="c-keyword">in</span> <span class="c-var">datos</span>:
+    <span class="c-keyword">if</span> d <span class="c-op">&lt;</span> <span class="c-num">0</span>:
+        <span class="c-keyword">continue</span>  <span class="c-comment"># ignora negativos</span>
+    <span class="c-var">suma</span> <span class="c-op">+=</span> d
+<span class="c-func">print</span>(<span class="c-string">f"Suma positivos: {suma}"</span>)  <span class="c-comment"># 45</span>
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="challenge-card reveal">
+      <h4>Reto: Adivina el número</h4>
+      <p>Simula un juego (sin input real, usa una lista de intentos predefinida):</p>
+      <ol>
+        <li>Define <code>secreto = 42</code></li>
+        <li>Define una lista de intentos: <code>[10, 65, 30, 42, 80]</code></li>
+        <li>Con un <code>while</code>, itera los intentos hasta adivinar</li>
+        <li>En cada intento indica si el número secreto es mayor o menor</li>
+        <li><strong>EXTRA:</strong> contabiliza cuántos intentos tomó</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── LISTAS ─── -->
+<section id="listas">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">08</div>
+      <h2 class="section-title">Listas y Arreglos</h2>
+      <p class="section-desc">Una lista es una colección ordenada que puede contener cualquier tipo de dato. Es la estructura de datos más usada en Python.</p>
+    </div>
+
+    <div class="code-block reveal">
+      <div class="code-label">Crear y acceder a listas</div>
+      <pre>
+<span class="c-comment"># Crear listas</span>
+<span class="c-var">numeros</span>   <span class="c-op">=</span> [<span class="c-num">1</span>, <span class="c-num">2</span>, <span class="c-num">3</span>, <span class="c-num">4</span>, <span class="c-num">5</span>]
+<span class="c-var">nombres</span>   <span class="c-op">=</span> [<span class="c-string">"Ana"</span>, <span class="c-string">"Luis"</span>, <span class="c-string">"María"</span>]
+<span class="c-var">mixta</span>     <span class="c-op">=</span> [<span class="c-num">42</span>, <span class="c-string">"texto"</span>, <span class="c-keyword">True</span>, <span class="c-num">3.14</span>]  <span class="c-comment"># distintos tipos</span>
+<span class="c-var">anidada</span>   <span class="c-op">=</span> [[<span class="c-num">1</span>, <span class="c-num">2</span>], [<span class="c-num">3</span>, <span class="c-num">4</span>], [<span class="c-num">5</span>, <span class="c-num">6</span>]]
+
+<span class="c-comment"># Acceder por índice (empieza en 0!)</span>
+<span class="c-func">print</span>(<span class="c-var">nombres</span>[<span class="c-num">0</span>])    <span class="c-comment"># "Ana"</span>
+<span class="c-func">print</span>(<span class="c-var">nombres</span>[<span class="c-op">-</span><span class="c-num">1</span>])   <span class="c-comment"># "María" (último)</span>
+<span class="c-func">print</span>(<span class="c-var">nombres</span>[<span class="c-num">1</span>:<span class="c-num">3</span>])  <span class="c-comment"># ["Luis", "María"] (slicing)</span>
+
+<span class="c-comment"># Longitud</span>
+<span class="c-func">print</span>(<span class="c-func">len</span>(<span class="c-var">nombres</span>))   <span class="c-comment"># 3</span>
+      </pre>
+    </div>
+
+    <div class="grid-3 reveal">
+      <div class="card">
+        <div class="card-icon">➕</div>
+        <h3>Agregar elementos</h3>
+        <div class="code-block" style="margin-top:0.8rem;">
+          <pre>
+<span class="c-var">lista</span> <span class="c-op">=</span> [<span class="c-num">1</span>, <span class="c-num">2</span>, <span class="c-num">3</span>]
+
+<span class="c-comment"># Al final</span>
+<span class="c-var">lista</span>.<span class="c-func">append</span>(<span class="c-num">4</span>)
+<span class="c-comment"># [1, 2, 3, 4]</span>
+
+<span class="c-comment"># En posición</span>
+<span class="c-var">lista</span>.<span class="c-func">insert</span>(<span class="c-num">1</span>, <span class="c-num">10</span>)
+<span class="c-comment"># [1, 10, 2, 3, 4]</span>
+
+<span class="c-comment"># Unir listas</span>
+<span class="c-var">lista</span>.<span class="c-func">extend</span>([<span class="c-num">5</span>, <span class="c-num">6</span>])
+          </pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">✂️</div>
+        <h3>Eliminar elementos</h3>
+        <div class="code-block" style="margin-top:0.8rem;">
+          <pre>
+<span class="c-var">lista</span> <span class="c-op">=</span> [<span class="c-num">10</span>, <span class="c-num">20</span>, <span class="c-num">30</span>, <span class="c-num">40</span>]
+
+<span class="c-comment"># Por valor</span>
+<span class="c-var">lista</span>.<span class="c-func">remove</span>(<span class="c-num">20</span>)
+<span class="c-comment"># [10, 30, 40]</span>
+
+<span class="c-comment"># Por índice</span>
+<span class="c-var">lista</span>.<span class="c-func">pop</span>(<span class="c-num">0</span>)
+<span class="c-comment"># [30, 40]</span>
+
+<span class="c-comment"># Limpiar todo</span>
+<span class="c-var">lista</span>.<span class="c-func">clear</span>()
+          </pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔍</div>
+        <h3>Buscar y ordenar</h3>
+        <div class="code-block" style="margin-top:0.8rem;">
+          <pre>
+<span class="c-var">notas</span> <span class="c-op">=</span> [<span class="c-num">8</span>, <span class="c-num">5</span>, <span class="c-num">9</span>, <span class="c-num">7</span>, <span class="c-num">3</span>]
+
+<span class="c-var">notas</span>.<span class="c-func">sort</span>()   <span class="c-comment"># [3,5,7,8,9]</span>
+<span class="c-func">max</span>(<span class="c-var">notas</span>)     <span class="c-comment"># 9</span>
+<span class="c-func">min</span>(<span class="c-var">notas</span>)     <span class="c-comment"># 3</span>
+<span class="c-func">sum</span>(<span class="c-var">notas</span>)     <span class="c-comment"># 32</span>
+
+<span class="c-comment"># ¿Está en la lista?</span>
+<span class="c-num">7</span> <span class="c-keyword">in</span> <span class="c-var">notas</span>     <span class="c-comment"># True</span>
+          </pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIST COMPREHENSION -->
+    <div class="reveal" style="margin-top:2rem;">
+      <h3 style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.4rem; margin-bottom: 1rem;">⚡ List Comprehension</h3>
+      <p style="color: var(--text2); margin-bottom: 1.5rem;">Una forma elegante y pythónica de crear listas en una sola línea. Muy usada en análisis de datos.</p>
+      <div class="grid-2">
+        <div class="code-block">
+          <div class="code-label">Sin list comprehension</div>
+          <pre>
+<span class="c-var">precios</span> <span class="c-op">=</span> [<span class="c-num">100</span>, <span class="c-num">200</span>, <span class="c-num">350</span>, <span class="c-num">80</span>]
+<span class="c-var">con_iva</span> <span class="c-op">=</span> []
+
+<span class="c-keyword">for</span> precio <span class="c-keyword">in</span> <span class="c-var">precios</span>:
+    <span class="c-var">con_iva</span>.<span class="c-func">append</span>(precio <span class="c-op">*</span> <span class="c-num">1.19</span>)
+
+<span class="c-func">print</span>(<span class="c-var">con_iva</span>)
+          </pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label">Con list comprehension ⭐</div>
+          <pre>
+<span class="c-var">precios</span> <span class="c-op">=</span> [<span class="c-num">100</span>, <span class="c-num">200</span>, <span class="c-num">350</span>, <span class="c-num">80</span>]
+
+<span class="c-var">con_iva</span> <span class="c-op">=</span> [p <span class="c-op">*</span> <span class="c-num">1.19</span> <span class="c-keyword">for</span> p <span class="c-keyword">in</span> <span class="c-var">precios</span>]
+
+<span class="c-comment"># Con condición: solo los > 100</span>
+<span class="c-var">caros</span> <span class="c-op">=</span> [p <span class="c-keyword">for</span> p <span class="c-keyword">in</span> <span class="c-var">precios</span> <span class="c-keyword">if</span> p <span class="c-op">></span> <span class="c-num">100</span>]
+<span class="c-comment"># [200, 350]</span>
+          </pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── CICLOS CON CONDICIÓN ─── -->
+<section id="ciclos-cond">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">09</div>
+      <h2 class="section-title">Ciclos con condición</h2>
+      <p class="section-desc">Combinar <code>for</code> o <code>while</code> con <code>if</code> es donde la magia del análisis de datos ocurre: filtrar, transformar, validar.</p>
+    </div>
+
+    <div class="accordion reveal">
+      <div class="acc-item open">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>Filtrar datos con for + if</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">empleados</span> <span class="c-op">=</span> [
+    {<span class="c-string">"nombre"</span>: <span class="c-string">"Ana"</span>,   <span class="c-string">"salario"</span>: <span class="c-num">3200000</span>, <span class="c-string">"activo"</span>: <span class="c-keyword">True</span>},
+    {<span class="c-string">"nombre"</span>: <span class="c-string">"Luis"</span>,  <span class="c-string">"salario"</span>: <span class="c-num">2800000</span>, <span class="c-string">"activo"</span>: <span class="c-keyword">False</span>},
+    {<span class="c-string">"nombre"</span>: <span class="c-string">"María"</span>, <span class="c-string">"salario"</span>: <span class="c-num">4100000</span>, <span class="c-string">"activo"</span>: <span class="c-keyword">True</span>},
+    {<span class="c-string">"nombre"</span>: <span class="c-string">"Pedro"</span>, <span class="c-string">"salario"</span>: <span class="c-num">3900000</span>, <span class="c-string">"activo"</span>: <span class="c-keyword">True</span>},
+]
+
+<span class="c-var">total_nomina</span> <span class="c-op">=</span> <span class="c-num">0</span>
+<span class="c-func">print</span>(<span class="c-string">"Empleados activos con salario > $3M:"</span>)
+
+<span class="c-keyword">for</span> emp <span class="c-keyword">in</span> <span class="c-var">empleados</span>:
+    <span class="c-keyword">if</span> emp[<span class="c-string">"activo"</span>] <span class="c-keyword">and</span> emp[<span class="c-string">"salario"</span>] <span class="c-op">></span> <span class="c-num">3000000</span>:
+        <span class="c-func">print</span>(<span class="c-string">f"  ✅ {emp['nombre']}: ${emp['salario']:,}"</span>)
+        <span class="c-var">total_nomina</span> <span class="c-op">+=</span> emp[<span class="c-string">"salario"</span>]
+
+<span class="c-func">print</span>(<span class="c-string">f"\nTotal nómina activos: ${total_nomina:,}"</span>)
+            </pre>
+          </div>
+          <div class="output-block">Empleados activos con salario > $3M:
+  ✅ Ana: $3,200,000
+  ✅ María: $4,100,000
+  ✅ Pedro: $3,900,000
+
+Total nómina activos: $11,200,000</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>Contar, clasificar y acumular</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-var">temperaturas</span> <span class="c-op">=</span> [<span class="c-num">22</span>, <span class="c-num">35</span>, <span class="c-num">18</span>, <span class="c-num">41</span>, <span class="c-num">28</span>, <span class="c-num">15</span>, <span class="c-num">38</span>, <span class="c-num">25</span>]
+
+<span class="c-var">frias</span>  <span class="c-op">=</span> <span class="c-num">0</span>
+<span class="c-var">normales</span> <span class="c-op">=</span> <span class="c-num">0</span>
+<span class="c-var">calidas</span>  <span class="c-op">=</span> <span class="c-num">0</span>
+
+<span class="c-keyword">for</span> t <span class="c-keyword">in</span> <span class="c-var">temperaturas</span>:
+    <span class="c-keyword">if</span> t <span class="c-op">&lt;</span> <span class="c-num">20</span>:
+        <span class="c-var">frias</span> <span class="c-op">+=</span> <span class="c-num">1</span>
+    <span class="c-keyword">elif</span> t <span class="c-op">&lt;=</span> <span class="c-num">30</span>:
+        <span class="c-var">normales</span> <span class="c-op">+=</span> <span class="c-num">1</span>
+    <span class="c-keyword">else</span>:
+        <span class="c-var">calidas</span> <span class="c-op">+=</span> <span class="c-num">1</span>
+
+<span class="c-func">print</span>(<span class="c-string">f"❄️  Frías  (&lt;20°): {frias}"</span>)
+<span class="c-func">print</span>(<span class="c-string">f"🌤️  Normales (20-30°): {normales}"</span>)
+<span class="c-func">print</span>(<span class="c-string">f"🔥 Cálidas (&gt;30°): {calidas}"</span>)
+<span class="c-func">print</span>(<span class="c-string">f"📊 Promedio: {sum(temperaturas)/len(temperaturas):.1f}°"</span>)
+            </pre>
+          </div>
+          <div class="output-block">❄️  Frías  (<20°): 2
+🌤️  Normales (20-30°): 3
+🔥 Cálidas (>30°): 3
+📊 Promedio: 27.8°</div>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <div class="acc-header" onclick="toggleAcc(this)"><span>While con condición compleja — búsqueda binaria simple</span><span class="acc-arrow">▾</span></div>
+        <div class="acc-body">
+          <div class="code-block">
+            <pre>
+<span class="c-comment"># Encontrar el primer precio > 500 en una lista ordenada</span>
+<span class="c-var">precios</span> <span class="c-op">=</span> [<span class="c-num">120</span>, <span class="c-num">240</span>, <span class="c-num">350</span>, <span class="c-num">480</span>, <span class="c-num">510</span>, <span class="c-num">620</span>, <span class="c-num">750</span>]
+<span class="c-var">limite</span> <span class="c-op">=</span> <span class="c-num">500</span>
+<span class="c-var">i</span> <span class="c-op">=</span> <span class="c-num">0</span>
+<span class="c-var">encontrado</span> <span class="c-op">=</span> <span class="c-keyword">False</span>
+
+<span class="c-keyword">while</span> <span class="c-var">i</span> <span class="c-op">&lt;</span> <span class="c-func">len</span>(<span class="c-var">precios</span>) <span class="c-keyword">and</span> <span class="c-keyword">not</span> <span class="c-var">encontrado</span>:
+    <span class="c-keyword">if</span> <span class="c-var">precios</span>[<span class="c-var">i</span>] <span class="c-op">></span> <span class="c-var">limite</span>:
+        <span class="c-func">print</span>(<span class="c-string">f"🎯 Primer precio > ${limite}: ${precios[i]} (índice {i})"</span>)
+        <span class="c-var">encontrado</span> <span class="c-op">=</span> <span class="c-keyword">True</span>
+    <span class="c-var">i</span> <span class="c-op">+=</span> <span class="c-num">1</span>
+
+<span class="c-keyword">if</span> <span class="c-keyword">not</span> <span class="c-var">encontrado</span>:
+    <span class="c-func">print</span>(<span class="c-string">"No se encontró ningún precio por encima del límite."</span>)
+            </pre>
+          </div>
+          <div class="output-block">🎯 Primer precio > $500: $510 (índice 4)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEMO FOR + IF -->
+    <div class="interactive-demo reveal">
+      <h4>🎮 Demo — Filtrar números pares e impares</h4>
+      <div class="demo-controls">
+        <label style="color: var(--text2); font-size:0.85rem;">Hasta:</label>
+        <input type="number" class="demo-input" id="fi_end" value="20" min="5" max="50">
+        <button class="demo-btn" onclick="runFilterDemo()">▶ Filtrar</button>
+      </div>
+      <div class="demo-output" id="filter_output">Presiona Filtrar...</div>
+    </div>
+
+    <div class="challenge-card reveal">
+      <h4>Reto Final — Análisis de calificaciones</h4>
+      <p>Tienes la siguiente lista de notas de un curso:</p>
+      <p style="margin: 0.7rem 0; font-family: 'JetBrains Mono', monospace; color: var(--accent3); font-size:0.88rem;">notas = [5.5, 8.2, 3.0, 9.1, 6.8, 4.5, 7.7, 2.1, 8.9, 6.0, 5.0, 9.5]</p>
+      <ol>
+        <li>Calcula el promedio del grupo</li>
+        <li>Cuenta cuántos aprobaron (≥ 6.0) y cuántos reprobaron</li>
+        <li>Encuentra la nota más alta y más baja</li>
+        <li>Crea una nueva lista solo con los que aprobaron</li>
+        <li><strong>EXTRA DIFÍCIL:</strong> Genera un histograma de texto (usando ciclos) que muestre cuántos están en cada rango: 0-3, 3-6, 6-8, 8-10</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <p>Hecho con <span>♥</span> para el Curso de Análisis de Datos · Nivel Exploratorio</p>
+    <p style="margin-top: 0.5rem; font-size:0.78rem;">Python · Google Colab · Medellín, Colombia 🇨🇴</p>
+  </div>
+</footer>
+
+<button id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ─── PROGRESS BAR ───
+window.addEventListener('scroll', () => {
+  const scroll = window.scrollY;
+  const total = document.body.scrollHeight - window.innerHeight;
+  document.getElementById('progress').style.width = (scroll / total * 100) + '%';
+  document.getElementById('backTop').classList.toggle('show', scroll > 400);
+});
+
+// ─── REVEAL ON SCROLL ───
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ─── ACCORDION ───
+function toggleAcc(header) {
+  const item = header.parentElement;
+  item.classList.toggle('open');
+}
+
+// ─── TABS ───
+function switchTab(containerId, targetId, btn) {
+  const container = document.getElementById(containerId).parentElement;
+  container.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  container.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(targetId).classList.add('active');
+}
+
+// ─── RANGE VISUALIZERS ───
+function renderRange(containerId, nums, activeNums) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const allNums = Array.from({length: Math.max(...nums, ...activeNums) - Math.min(...nums, ...activeNums) + 3}, (_, i) => Math.min(...nums, ...activeNums) + i - 1);
+  const min = Math.min(0, ...activeNums);
+  const max = Math.max(...activeNums) + 1;
+  const display = Array.from({length: max - min + 2}, (_, i) => min + i);
+  container.innerHTML = display.map(n => `<div class="range-num ${activeNums.includes(n) ? 'active' : 'inactive'}">${n}</div>`).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderRange('rv1', [0,1,2,3,4,5], [0,1,2,3,4]);
+  renderRange('rv2', [2,3,4,5,6,7,8], [2,3,4,5,6,7]);
+  renderRange('rv3', [0,2,4,6,8,10,12], [0,2,4,6,8,10]);
+});
+
+// ─── FOR RANGE DEMO ───
+function runRangeDemo() {
+  const start = parseInt(document.getElementById('r_start').value) || 0;
+  const end = parseInt(document.getElementById('r_end').value) || 10;
+  const step = parseInt(document.getElementById('r_step').value) || 1;
+  if (step <= 0) { document.getElementById('range_output').textContent = 'El paso debe ser > 0'; return; }
+  const nums = [];
+  for (let i = start; i < end; i += step) nums.push(i);
+  if (nums.length > 50) { document.getElementById('range_output').textContent = `range(${start}, ${end}, ${step}) genera ${nums.length} números. Muestra parcial:\n${nums.slice(0,20).join(', ')}...`; return; }
+  const output = `for i in range(${start}, ${end}, ${step}):\n    print(i)\n\n# Salida (${nums.length} iteraciones):\n${nums.join(', ')}`;
+  document.getElementById('range_output').textContent = output;
+}
+
+// ─── FILTER DEMO ───
+function runFilterDemo() {
+  const end = parseInt(document.getElementById('fi_end').value) || 20;
+  const pares = [], impares = [];
+  for (let i = 1; i <= end; i++) {
+    if (i % 2 === 0) pares.push(i);
+    else impares.push(i);
+  }
+  const out = `for i in range(1, ${end+1}):\n    if i % 2 == 0:\n        pares.append(i)\n    else:\n        impares.append(i)\n\n✅ Pares (${pares.length}):   ${pares.join(', ')}\n🔸 Impares (${impares.length}): ${impares.join(', ')}`;
+  document.getElementById('filter_output').textContent = out;
+}
+</script>
+</body>
+</html>
